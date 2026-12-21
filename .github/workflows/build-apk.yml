@@ -22,22 +22,19 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        shell: bash
-        run: |
-          set -e
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '15859902'
 
-      - name: Extract Android project
+      - name: Extract V3 project
         shell: bash
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/cuaca-project"
 
-          ZIP_FILE=$(find . -maxdepth 3 -type f \
+          ZIP_FILE=$(find . -type f \
             -name 'cuaca_sleman_android_v3_github.zip' \
-            | head -n 1)
+            -not -path '*/.git/*' | head -n 1)
 
           if [ -n "$ZIP_FILE" ]; then
             unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/cuaca-project"
@@ -47,7 +44,7 @@ jobs:
               -not -path '*/.git/*' | head -n 1)
 
             if [ -z "$PROJECT" ]; then
-              echo "Folder V3 tidak ditemukan."
+              echo "Folder V3 tidak ditemukan"
               exit 1
             fi
 
@@ -57,15 +54,17 @@ jobs:
           PROJECT_DIR=$(find "$RUNNER_TEMP/cuaca-project" \
             -type f \( -name settings.gradle \
             -o -name settings.gradle.kts \) \
-            -print | grep 'cuaca_sleman_android_v3/' \
+            -print | grep '/cuaca_sleman_android_v3/' \
             | head -n 1 | xargs -r dirname)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "File settings.gradle proyek V3 tidak ditemukan."
+            echo "Konfigurasi Gradle V3 tidak ditemukan"
+            find "$RUNNER_TEMP/cuaca-project" -maxdepth 5 -type f
             exit 1
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Menggunakan proyek: $PROJECT_DIR"
 
       - name: Build APK
         id: build
@@ -82,10 +81,10 @@ jobs:
           fi
 
           APK=$(find app/build/outputs/apk/debug \
-            -name '*.apk' -type f | head -n 1)
+            -type f -name '*.apk' | head -n 1)
 
           if [ -z "$APK" ]; then
-            echo "APK tidak ditemukan."
+            echo "APK tidak ditemukan"
             exit 1
           fi
 
