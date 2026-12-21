@@ -22,7 +22,12 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        shell: bash
+        run: |
+          set -e
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract Android project
         shell: bash
@@ -57,12 +62,10 @@ jobs:
 
           if [ -z "$PROJECT_DIR" ]; then
             echo "File settings.gradle proyek V3 tidak ditemukan."
-            find "$RUNNER_TEMP/cuaca-project" -maxdepth 4 -type f
             exit 1
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Proyek yang dipilih: $PROJECT_DIR"
 
       - name: Build APK
         id: build
